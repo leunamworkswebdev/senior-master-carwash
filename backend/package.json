@@ -1,0 +1,11 @@
+{
+  "name": "senior-master-carwash-backend",
+  "version": "1.0.0",
+  "description": "API and SQLite database for Senior Master Carwash",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server.js",
+    "import-json": "node import-json.js"
+  }
+}

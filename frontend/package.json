@@ -1,0 +1,9 @@
+{
+  "name": "senior-master-carwash-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "customer": "node serve.js customer 5173",
+    "admin": "node serve.js admin 5174"
+  }
+}

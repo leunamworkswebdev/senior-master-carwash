@@ -1,0 +1,10 @@
+{
+  "adminPassword": "change-me-please",
+  "port": 3000,
+  "customerOrigins": ["http://localhost:5173", "https://www.yourcustomerdomain.com"],
+  "adminOrigins": ["http://localhost:5174", "https://admin.yourdomain.com"],
+  "trustProxy": false,
+  "databaseFile": "data/carwash.db",
+  "anthropicApiKey": "",
+  "anthropicModel": "claude-haiku-5-5"
+}

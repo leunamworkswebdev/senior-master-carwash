@@ -1,0 +1,12 @@
+{
+  "name": "senior-master-carwash",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "backend": "node backend/server.js",
+    "customer": "node frontend/serve.js customer 5173",
+    "admin": "node frontend/serve.js admin 5174",
+    "dev": "node run-all.js"
+  }
+}

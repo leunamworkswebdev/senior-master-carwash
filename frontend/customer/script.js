@@ -7,6 +7,9 @@
   const API_BASE = String((window.SMC_CONFIG && window.SMC_CONFIG.API_BASE) || '').replace(/\/+$/, '');
   /* Services and prices come from the database through the API (loaded in init). */
   let SIZE_LABELS = {}, VEHICLE_SIZES = {}, SERVICES = {};
+  /* Copy of the catalog, used only so the form still shows its choices when the backend cannot be reached. */
+  const FALLBACK_CATALOG = {"SIZE_LABELS":{"small":"Small","medium":"Medium","large":"Large","xl":"Extra Large","xxl":"Extra XL"},"VEHICLE_SIZES":{"motorcycle":["small","medium"],"taxi":["small","medium"],"car":["small","medium","large","xl","xxl"]},"SERVICES":{"moto-wash":{"label":"Wash + Tire Black","category":"wash","vehicles":["motorcycle"],"prices":{"small":120,"medium":150}},"moto-wax":{"label":"Wash & Wax (with Tire Black)","category":"wash","vehicles":["motorcycle"],"prices":{"small":150,"medium":180}},"taxi-wash":{"label":"Wash + Tire Black","category":"wash","vehicles":["taxi"],"prices":{"medium":120}},"car-b2z":{"label":"Car Wash - Back 2 Zero","category":"wash","vehicles":["car"],"prices":{"small":350,"medium":450,"large":450,"xl":550}},"car-express":{"label":"Express Wash","category":"wash","vehicles":["car"],"prices":{"small":150,"medium":200,"large":220,"xl":270,"xxl":320}},"car-ultimate":{"label":"Ultimate Wash","category":"wash","vehicles":["car"],"prices":{"small":270,"medium":380,"large":420,"xl":450,"xxl":470}},"car-diamond":{"label":"Diamond Wash","category":"wash","vehicles":["car"],"prices":{"small":700,"medium":800,"large":900,"xl":1000,"xxl":1100}},"interior":{"label":"Interior Detailing","category":"detailing","vehicles":["car"],"prices":{"small":3000,"medium":3500,"large":4000,"xl":4500}},"exterior":{"label":"Exterior Detailing","category":"detailing","vehicles":["car"],"prices":{"small":3500,"medium":4500,"large":5500,"xl":6500}},"other-buff":{"label":"Machine Buff","category":"other","vehicles":["motorcycle","taxi","car"],"prices":{}},"other-vacuum":{"label":"Vacuum","category":"other","vehicles":["motorcycle","taxi","car"],"prices":{}},"other-engine":{"label":"Engine Wash","category":"other","vehicles":["motorcycle","taxi","car"],"prices":{}},"other-headlight":{"label":"Headlight Restoration","category":"other","vehicles":["motorcycle","taxi","car"],"prices":{}},"other-rain":{"label":"Rain Water Marks Removal","category":"other","vehicles":["motorcycle","taxi","car"],"prices":{}}}};
+  let offline = false;
   function getPrice(serviceId, size) {
     if (!serviceId || !size || !Object.prototype.hasOwnProperty.call(SERVICES, serviceId)) return undefined;
     const p = SERVICES[serviceId].prices[size];
@@ -75,6 +78,7 @@
   function slotText(s) {
     if (s.past) return 'Passed';
     if (s.full) return 'Full';
+    if (offline) return '';
     return (info.maxPerSlot - s.booked) + ' open';
   }
   function fillTimes() {
@@ -88,7 +92,7 @@
       const o = document.createElement('option');
       o.value = s.time;
       o.disabled = s.past || s.full;
-      o.textContent = niceTime(s.time) + ' - ' + (s.past ? 'time passed' : s.full ? 'FULL (' + info.maxPerSlot + ' of ' + info.maxPerSlot + ' cars)' : s.booked + ' of ' + info.maxPerSlot + ' cars booked');
+      o.textContent = niceTime(s.time) + (offline && !s.past ? '' : ' - ' + (s.past ? 'time passed' : s.full ? 'FULL (' + info.maxPerSlot + ' of ' + info.maxPerSlot + ' cars)' : s.booked + ' of ' + info.maxPerSlot + ' cars booked'));
       f.time.appendChild(o);
       if (s.time === keep && !o.disabled) stillOk = true;
     });
@@ -124,7 +128,12 @@
       msg.textContent = 'Showing ' + niceDate(date) + '. Each hour takes up to ' + d.maxPerSlot + ' cars. Pick a time that is open.';
     } catch (e) {
       if (seq !== availSeq) return;
-      avail = null; msg.textContent = e.message;
+      if (offline) {
+        /* Backend unreachable: still list the 24 hours so the choice can be viewed (availability is unknown). */
+        const t = new Date(), today = localToday(), nowHM = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+        avail = { date, maxPerSlot: info.maxPerSlot, slots: Array.from({ length: 24 }, (_, h) => { const time = String(h).padStart(2, '0') + ':00'; return { time, booked: 0, full: false, past: date === today && time <= nowHM }; }) };
+        msg.textContent = 'Showing all 24 hours. Availability cannot be checked right now, so online booking is paused.';
+      } else { avail = null; msg.textContent = e.message; }
     }
     $('max-cars').textContent = info.maxPerSlot;
     fillTimes(); renderGrid(); updateSummary();
@@ -303,7 +312,7 @@
   function closeModal() { $('confirm-modal').hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
   function resetForm() {
     form.reset(); updateSizes(); updateServices(); showErrors({}); updateSummary();
-    submitting = false; $('submit-btn').disabled = false;
+    submitting = false; $('submit-btn').disabled = offline;
     loadAvailability();
   }
 
@@ -331,7 +340,7 @@
       showErrors(err.errors || {}, err.message);
       if (err.status === 409 || err.status === 400) loadAvailability();
     }
-    $('submit-btn').disabled = false; $('submit-btn').textContent = 'Send Booking Request';
+    $('submit-btn').disabled = offline; $('submit-btn').textContent = offline ? 'Online booking unavailable' : 'Send Booking Request';
   }
 
   /* ---------- Navigation and Book Now buttons ---------- */
@@ -366,7 +375,13 @@
       info = Object.assign(info, await api('/api/info'));
       f.date.min = info.now.date; f.date.max = addDays(info.now.date, info.maxDaysAhead);
       $('max-cars').textContent = info.maxPerSlot;
-    } catch (e) { $('slot-msg').textContent = e.message; }
+    } catch (e) {
+      offline = true;
+      SIZE_LABELS = FALLBACK_CATALOG.SIZE_LABELS; VEHICLE_SIZES = FALLBACK_CATALOG.VEHICLE_SIZES; SERVICES = FALLBACK_CATALOG.SERVICES;
+      $('slot-msg').textContent = e.message;
+      $('offline-note').hidden = false;
+      $('submit-btn').disabled = true; $('submit-btn').textContent = 'Online booking unavailable';
+    }
     f.type.addEventListener('change', () => { updateSizes(); updateServices(); updateSummary(); });
     f.cat.addEventListener('change', () => { updateServices(); updateSummary(); });
     [f.size, f.service, f.time].forEach((el) => el.addEventListener('change', updateSummary));

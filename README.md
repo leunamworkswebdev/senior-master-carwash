@@ -3,7 +3,7 @@
 Three separate parts that talk to each other:
 
 ```
-backend/            API + database (Node, no packages to install)
+backend/            API + database (Node; runs locally or as Vercel functions)
   server.js         the API
   schema.sql        the SQL database definition (tables, prices, reports)
   data/carwash.db   the database file (created on first start)
@@ -37,12 +37,30 @@ Each frontend has a `config.js` with `API_BASE` (where the backend is). The back
 
 Admin sign-in returns a token that the admin site sends with every request. Both sites read and write the same database, so a booking made on the customer site shows up on the admin site right away.
 
-## Going live
-1. Put the backend on a server (HTTPS), e.g. `https://api.yourdomain.com`. Set `trustProxy: true` if it sits behind a proxy.
-2. In `backend/config.json` set `customerOrigins` and `adminOrigins` to your real domains (no trailing slash).
-3. In `frontend/customer/config.js` and `frontend/admin/config.js` set `API_BASE` to the backend address.
-4. Upload the contents of `frontend/customer` to your customer domain and `frontend/admin` to your admin domain (any static host).
-5. Back up `backend/data/carwash.db` regularly.
+## Going live on Vercel (free, no server to manage)
+Three Vercel projects from the same GitHub repo:
+
+| Project | Root Directory | What it is |
+|---|---|---|
+| customer | `frontend/customer` | customer website |
+| admin (optional) | `frontend/admin` | admin website (or keep running it with `npm run admin`) |
+| api | `backend` | the API (Vercel functions) |
+
+The API stores its data in **Turso** (free hosted SQLite). On Vercel, set these Environment Variables on the **api** project:
+
+| Name | Value |
+|---|---|
+| `TURSO_DATABASE_URL` | from Turso, looks like `libsql://your-db.turso.io` |
+| `TURSO_AUTH_TOKEN` | the database token from Turso |
+| `ADMIN_PASSWORD` | your admin password (8+ characters) |
+| `CUSTOMER_ORIGINS` | your customer site address, e.g. `https://senior-master-carwash-customer.vercel.app` |
+| `ADMIN_ORIGINS` | your admin address(es), comma separated, e.g. `http://localhost:5174` |
+
+Then put the API's address in `API_BASE` inside `frontend/customer/config.js` (and `frontend/admin/config.js`), push, and test `https://YOUR-API.vercel.app/api/health`.
+
+Note: Vercel's free Hobby plan is for personal, non-commercial use. Check Vercel's current terms before using it for a paying business.
+
+On your own computer nothing changes: `npm run dev` uses a local SQLite file and needs no Turso account.
 
 ## The database
 `backend/schema.sql` defines everything: settings, vehicle types and sizes, services and prices, bookings, booking history, admin sessions, and report views (`v_earnings_monthly`, `v_earnings_yearly`, `v_hourly_load`). It runs on every start and never overwrites your data. Open `carwash.db` with any SQLite viewer (for example DB Browser for SQLite).

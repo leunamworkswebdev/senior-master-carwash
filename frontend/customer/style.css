@@ -180,3 +180,6 @@ address{font-style:normal}
 .badge.completed{color:#8ec5ff;border-color:#8ec5ff;background:rgba(142,197,255,.12)}
 .booking-card.completed{border-left-color:#8ec5ff}
 .booking-card.confirmed{border-left-color:#7be29a}
+
+/* Elements marked hidden must stay hidden even when a class sets display */
+[hidden]{display:none!important}

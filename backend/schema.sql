@@ -169,6 +169,15 @@ CREATE TABLE IF NOT EXISTS admin_sessions (
 );
 
 /* ------------------------------------------------------------------ */
+/* Rate limiting (stops password guessing and booking spam)            */
+/* ------------------------------------------------------------------ */
+CREATE TABLE IF NOT EXISTS rate_events (
+  key TEXT NOT NULL,
+  at  INTEGER NOT NULL                  -- milliseconds since 1970
+);
+CREATE INDEX IF NOT EXISTS idx_rate_events ON rate_events (key, at);
+
+/* ------------------------------------------------------------------ */
 /* Ready-made reports (open them in any SQLite viewer)                 */
 /* ------------------------------------------------------------------ */
 CREATE VIEW IF NOT EXISTS v_earnings_monthly AS

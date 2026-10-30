@@ -1,11 +1,13 @@
 {
   "name": "senior-master-carwash-backend",
-  "version": "1.0.0",
-  "description": "API and SQLite database for Senior Master Carwash",
+  "version": "2.0.0",
+  "description": "API for Senior Master Carwash. Local SQLite on your computer, Turso on Vercel.",
   "private": true,
-  "engines": { "node": ">=22.13" },
   "scripts": {
     "start": "node server.js",
     "import-json": "node import-json.js"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.14.0"
   }
 }

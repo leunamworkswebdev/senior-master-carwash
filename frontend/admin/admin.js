@@ -1,8 +1,7 @@
-/* Senior Master Carwash - admin (bookings, earnings graph, calendar). Talks to server.js only. */
+/* Senior Master Carwash - admin (bookings, plus a dashboard with the earnings graph and the calendar). Talks to server.js only. */
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const page = document.body.dataset.page;
   const pad = (n) => String(n).padStart(2, '0');
   const peso = (n) => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   const STATUS = { pending: 'Pending', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
@@ -32,14 +31,26 @@
     }
     return data;
   }
-  async function downloadCsv() {
+  /* Export: every click asks the server for the current CSV (never a saved copy), then turns it into a PDF here. */
+  let exporting = false;
+  async function exportPdf() {
+    if (exporting) return;
+    exporting = true;
+    const link = $('export-csv'), label = link.textContent;
+    link.textContent = 'Preparing PDF...'; link.setAttribute('aria-busy', 'true');
     try {
-      const res = await fetch(API_BASE + '/api/admin/export.csv', { headers: authHeaders() });
-      if (!res.ok) throw new Error(res.status === 401 ? 'Please sign in again.' : 'Could not export.');
-      const url = URL.createObjectURL(await res.blob()), a = document.createElement('a');
-      a.href = url; a.download = 'senior-master-carwash-bookings.csv'; document.body.appendChild(a); a.click(); a.remove();
+      const res = await fetch(API_BASE + '/api/admin/export.csv?t=' + Date.now(), { headers: authHeaders(), cache: 'no-store' });
+      if (res.status === 401) { setToken(''); showLogin('Your session ended. Please sign in again.'); return; }
+      if (!res.ok) throw new Error('Could not export.');
+      const when = new Date();
+      const bytes = window.SMC_PDF.fromCsv(await res.text(), { generated: when });
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), a = document.createElement('a');
+      a.href = url; a.download = 'senior-master-carwash-bookings-' + localToday() + '-' + pad(when.getHours()) + pad(when.getMinutes()) + '.pdf';
+      document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+      say('PDF downloaded with the latest bookings.');
     } catch (e) { window.alert(e.message === 'Failed to fetch' ? 'Cannot reach the server.' : e.message); }
+    finally { link.textContent = label; link.removeAttribute('aria-busy'); exporting = false; }
   }
 
   /* ---------- Sign in / out ---------- */
@@ -62,17 +73,17 @@
     const toggle = $('nav-toggle'), menu = $('nav-menu');
     toggle.addEventListener('click', () => { const o = menu.classList.toggle('open'); toggle.setAttribute('aria-expanded', String(o)); });
     $('logout').addEventListener('click', async () => { try { await api('/api/admin/logout', {}); } catch (e) { /* already signed out */ } setToken(''); showLogin(''); });
-    $('export-csv').addEventListener('click', (e) => { e.preventDefault(); downloadCsv(); });
+    $('export-csv').addEventListener('click', (e) => { e.preventDefault(); exportPdf(); });
   }
   function startApp() {
     $('login').hidden = true; $('app').hidden = false;
-    if (!started) { started = true; setupCommon(); (page === 'calendar' ? initCalendar : initBookings)(); }
+    if (!started) { started = true; setupCommon(); initCalendar(); initBookings(); }
     else refreshAll();
     clearInterval(timer);
     timer = setInterval(() => { if (!document.hidden && !isDialogOpen()) refreshAll(); }, 20000);
   }
   const isDialogOpen = () => !!($('amt-dlg') && $('amt-dlg').open);
-  const refreshAll = () => (page === 'calendar' ? refreshCalendar() : refreshBookings());
+  const refreshAll = () => refreshBookings();
 
   /* =====================  BOOKINGS + EARNINGS  ===================== */
   const B = { last: '', byRef: {}, pending: null, ctx: null };
@@ -94,19 +105,37 @@
     $('v-monthly').addEventListener('click', () => setView('monthly'));
     $('v-yearly').addEventListener('click', () => setView('yearly'));
     $('f-year').addEventListener('change', () => { E.year = $('f-year').value; renderEarnings(); });
+    $('dash-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) location.hash = '#' + b.dataset.view; });
+    $('dash-tabs').addEventListener('keydown', (e) => {
+      const order = ['earnings', 'calendar'], i = order.indexOf(currentView());
+      if (i < 0) return;
+      let n = -1;
+      if (e.key === 'ArrowRight') n = (i + 1) % 2; else if (e.key === 'ArrowLeft') n = (i + 1) % 2; else if (e.key === 'Home') n = 0; else if (e.key === 'End') n = 1;
+      if (n < 0) return;
+      e.preventDefault(); location.hash = '#' + order[n]; $('tab-' + order[n]).focus();
+    });
     window.addEventListener('hashchange', showPanel);
     showPanel();
     loadBookings();
   }
+  /* #earnings (or #dashboard) and #calendar are the two dashboard views; anything else is Bookings. */
+  function currentView() { const h = location.hash; return h === '#calendar' ? 'calendar' : (h === '#earnings' || h === '#dashboard') ? 'earnings' : 'bookings'; }
   function showPanel() {
-    const earn = location.hash === '#earnings';
-    $('panel-bookings').hidden = earn; $('panel-earnings').hidden = !earn;
-    const nb = $('nav-bookings'), ne = $('nav-earnings');
-    if (earn) { ne.setAttribute('aria-current', 'page'); nb.removeAttribute('aria-current'); loadEarnings(); }
-    else { nb.setAttribute('aria-current', 'page'); ne.removeAttribute('aria-current'); }
+    const v = currentView(), dash = v !== 'bookings';
+    $('panel-bookings').hidden = dash; $('panel-dashboard').hidden = !dash;
+    $('panel-earnings').hidden = v !== 'earnings'; $('panel-calendar').hidden = v !== 'calendar';
+    ['earnings', 'calendar'].forEach((t) => { const tab = $('tab-' + t); tab.setAttribute('aria-selected', String(v === t)); tab.tabIndex = v === t ? 0 : -1; });
+    const nb = $('nav-bookings'), nd = $('nav-dashboard');
+    if (dash) { nd.setAttribute('aria-current', 'page'); nb.removeAttribute('aria-current'); } else { nb.setAttribute('aria-current', 'page'); nd.removeAttribute('aria-current'); }
+    if (v === 'earnings') loadEarnings();
+    if (v === 'calendar') refreshCalendar();
     $('nav-menu').classList.remove('open'); $('nav-toggle').setAttribute('aria-expanded', 'false');
   }
-  function refreshBookings() { loadBookings(); if (location.hash === '#earnings') loadEarnings(); }
+  function refreshBookings() {
+    loadBookings();
+    const v = currentView();
+    if (v === 'earnings') loadEarnings(); else if (v === 'calendar') refreshCalendar();
+  }
 
   async function loadBookings() {
     const p = new URLSearchParams({ status: $('f-status').value });
@@ -188,7 +217,7 @@
       if (B.ctx.mode === 'complete') await setStatus(B.ctx.ref, 'completed', n);
       else await api('/api/admin/bookings/amount', { reference: B.ctx.ref, finalAmount: n });
       $('amt-dlg').close(); say('Saved.');
-      B.last = ''; loadBookings(); if (location.hash === '#earnings') loadEarnings();
+      B.last = ''; loadBookings(); if (currentView() === 'earnings') loadEarnings();
     } catch (err) { $('amt-error').textContent = err.message; }
     $('amt-save').disabled = false;
   }
@@ -282,7 +311,6 @@
       if (!b) return;
       C.sel = b.dataset.date; markSelected(); loadDay();
     });
-    refreshCalendar();
   }
   function shiftMonth(n) {
     const y = +C.month.slice(0, 4), m = +C.month.slice(5, 7) - 1 + n, d = new Date(Date.UTC(y, m, 1));

@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Admin | Senior Master Carwash</title>
+<meta name="theme-color" content="#0a0a0c">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="admin.css">
 <script src="config.js"></script>
+<script src="pdf.js" defer></script>
 <script src="admin.js" defer></script>
 </head>
-<body data-page="bookings">
+<body data-page="admin">
 
 <section id="login" hidden>
   <div class="login-box">
@@ -30,9 +32,8 @@
       <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-menu" aria-label="Toggle menu"><span></span><span></span><span></span></button>
       <ul class="nav-menu" id="nav-menu">
         <li><a href="admin.html" id="nav-bookings">Bookings <span class="count" id="nav-pending" hidden>0</span></a></li>
-        <li><a href="admin.html#earnings" id="nav-earnings">Earnings</a></li>
-        <li><a href="admin-calendar.html">Calendar</a></li>
-        <li><a href="#" id="export-csv">Export CSV</a></li>
+        <li><a href="admin.html#dashboard" id="nav-dashboard">Dashboard</a></li>
+        <li><a href="#" id="export-csv" title="Downloads the latest bookings as a PDF">Export CSV to PDF</a></li>
         <li><button class="link" type="button" id="logout">Log out</button></li>
       </ul>
     </nav>
@@ -56,8 +57,20 @@
       <div class="bookings-list" id="rows" aria-live="polite"></div>
     </section>
 
-    <section id="panel-earnings" aria-labelledby="er-title" hidden>
-      <h1 id="er-title">Earnings</h1>
+    <section id="panel-dashboard" aria-labelledby="dash-title" hidden>
+      <div class="dash glass">
+        <div class="dash-head">
+          <div>
+            <p class="eyebrow">Admin dashboard</p>
+            <h1 id="dash-title">Dashboard</h1>
+          </div>
+          <div class="tabs" id="dash-tabs" role="tablist" aria-label="Dashboard sections">
+            <button class="tab" type="button" role="tab" id="tab-earnings" aria-controls="panel-earnings" aria-selected="true" data-view="earnings">Earnings</button>
+            <button class="tab" type="button" role="tab" id="tab-calendar" aria-controls="panel-calendar" aria-selected="false" tabindex="-1" data-view="calendar">Calendar</button>
+          </div>
+        </div>
+    <div id="panel-earnings" role="tabpanel" aria-labelledby="tab-earnings" tabindex="0" hidden>
+      <h2 class="panel-title" id="er-title">Earnings</h2>
       <p class="note">Counted from completed bookings, using the final amount you enter, on the date of the service.</p>
       <div class="tiles" id="er-tiles"></div>
       <div class="toolbar">
@@ -67,6 +80,34 @@
       <div class="chart-box"><div id="chart" role="img" aria-label="Earnings chart"></div></div>
       <div class="table-wrap" style="margin-top:var(--sp-2)">
         <table id="er-table"><caption id="er-caption">Earnings</caption><thead><tr><th scope="col" id="er-col">Month</th><th scope="col" class="num">Completed jobs</th><th scope="col" class="num">Earnings</th></tr></thead><tbody></tbody><tfoot></tfoot></table>
+      </div>
+    </div>
+    <div id="panel-calendar" role="tabpanel" aria-labelledby="tab-calendar" tabindex="0" hidden>
+    <h2 class="panel-title" id="cal-heading">Calendar</h2>
+    <p class="note">Open 24 hours. Each hour takes a maximum of <strong id="cal-max">10</strong> cars. Select a day to see every hour.</p>
+    <div class="cal-head">
+      <h3 id="cal-title" aria-live="polite"></h3>
+      <button class="btn btn-outline" type="button" id="cal-prev" aria-label="Previous month">Previous</button>
+      <button class="btn btn-outline" type="button" id="cal-today">Today</button>
+      <button class="btn btn-outline" type="button" id="cal-next" aria-label="Next month">Next</button>
+    </div>
+    <div class="cal-layout">
+      <div>
+        <div class="cal-grid" id="cal-dow" aria-hidden="true"></div>
+        <div class="cal-grid" id="cal-grid" role="group" aria-label="Days of the month"></div>
+        <p class="note small" id="cal-msg" role="status"></p>
+      </div>
+      <section class="day-panel" aria-labelledby="day-title">
+        <h3 id="day-title">Select a day</h3>
+        <p class="note small" id="day-sub">Pick a date on the calendar to see the 24 hourly slots.</p>
+        <div class="toolbar" style="margin:.5rem 0">
+          <label><input type="checkbox" id="hide-empty" style="width:auto"> Hide hours with no cars</label>
+          <a class="btn btn-outline" id="day-open" href="admin.html" hidden>Open in Bookings</a>
+        </div>
+        <div id="slots"></div>
+      </section>
+    </div>
+    </div>
       </div>
     </section>
   </main>

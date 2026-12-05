@@ -196,7 +196,7 @@
     const all = loadBookings().slice().reverse();
     list.textContent = '';
     const active = all.filter((b) => b.status === 'pending' || b.status === 'confirmed').length;
-    $('nav-count').textContent = active; $('nav-count').hidden = active === 0;
+    document.querySelectorAll('.js-count').forEach((c) => { c.textContent = active; c.hidden = active === 0; });
     if (!all.length) {
       const p = document.createElement('p'); p.className = 'empty';
       p.textContent = 'You have no booking requests yet. Fill in the form above and your request will appear here.';
@@ -364,10 +364,59 @@
     });
   }
 
+  /* ---------- Dashboard (Packages, Detailing, My Bookings in one place) ---------- */
+  const TABS = ['packages', 'detailing', 'my-bookings'];
+  function showTab(id, opt) {
+    if (!TABS.includes(id)) return;
+    opt = opt || {};
+    TABS.forEach((t) => {
+      const on = t === id, tab = $('tab-' + t), panel = $(t);
+      tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1;
+      panel.hidden = !on;
+    });
+    if (opt.hash) history.replaceState(null, '', '#' + id);
+    if (opt.focus) $('tab-' + id).focus();
+    if (opt.scroll) $('dashboard').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth' });
+  }
+  function setupDashboard() {
+    const list = document.querySelector('.tabs');
+    list.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab, { hash: true }); });
+    list.addEventListener('keydown', (e) => {
+      const i = TABS.findIndex((t) => $('tab-' + t) === document.activeElement);
+      if (i < 0) return;
+      let n = -1;
+      if (e.key === 'ArrowRight') n = (i + 1) % TABS.length;
+      else if (e.key === 'ArrowLeft') n = (i + TABS.length - 1) % TABS.length;
+      else if (e.key === 'Home') n = 0;
+      else if (e.key === 'End') n = TABS.length - 1;
+      if (n < 0) return;
+      e.preventDefault(); showTab(TABS[n], { hash: true, focus: true });
+    });
+    /* Old links such as #packages, #detailing and #my-bookings open the right tab. */
+    const fromHash = (scroll) => { const id = decodeURIComponent(location.hash.slice(1)); if (TABS.includes(id)) showTab(id, { scroll }); };
+    window.addEventListener('hashchange', () => fromHash(true));
+    fromHash(true);
+  }
+
+  /* ---------- Hero background video ---------- */
+  function setupVideo() {
+    const v = $('hero-video'), btn = $('video-toggle');
+    if (!v || !btn) return;
+    const sync = () => { const paused = v.paused; btn.setAttribute('aria-pressed', String(paused)); btn.setAttribute('aria-label', paused ? 'Play background video' : 'Pause background video'); btn.classList.toggle('is-paused', paused); };
+    btn.addEventListener('click', () => { if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause(); });
+    v.addEventListener('play', sync); v.addEventListener('pause', sync);
+    /* People who asked their device for less motion get the still picture; they can still press play. */
+    if (reduceMotion()) { v.removeAttribute('autoplay'); v.pause(); }
+    /* If the video cannot load, the poster/gradient stays and the pause button is not needed. */
+    const hideIfBroken = () => { btn.hidden = true; v.hidden = true; };
+    v.addEventListener('error', hideIfBroken); v.querySelector('source').addEventListener('error', hideIfBroken);
+    sync();
+  }
+
   /* ---------- Init ---------- */
   async function init() {
     $('year').textContent = new Date().getFullYear();
-    setupNav();
+    setupNav(); setupDashboard(); setupVideo();
     f.date.min = localToday();
     try {
       const cat = await api('/api/catalog');
@@ -394,7 +443,7 @@
     form.addEventListener('submit', onSubmit);
     $('modal-close').addEventListener('click', closeModal);
     $('modal-new').addEventListener('click', () => { closeModal(); f.name.focus(); });
-    $('modal-view').addEventListener('click', () => { closeModal(); $('my-bookings').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth' }); });
+    $('modal-view').addEventListener('click', () => { closeModal(); showTab('my-bookings', { scroll: true, hash: true }); });
     $('bookings-list').addEventListener('click', onBookingAction);
     $('ai-form').addEventListener('submit', (e) => {
       e.preventDefault();

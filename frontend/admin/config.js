@@ -4,7 +4,7 @@
      true  = always use the online backend (your Vercel API)
    ONLINE_API = your Vercel API address, no slash at the end. */
 (function () {
-  var USE_ONLINE_BACKEND = true;
+  var USE_ONLINE_BACKEND = false;
   var ONLINE_API = 'https://smc1-api.vercel.app';
   var local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   window.SMC_CONFIG = { API_BASE: local && !USE_ONLINE_BACKEND ? 'http://localhost:3000' : ONLINE_API };

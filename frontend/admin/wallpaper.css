@@ -1,0 +1,10 @@
+.wallpaper{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:linear-gradient(120deg,#09090b,#0d1124,#160d20,#09090b);background-size:300% 300%;animation:wp-shift 30s ease-in-out infinite alternate}
+.wallpaper i{position:absolute;width:55vmax;height:55vmax;border-radius:50%;translate:var(--px,0) var(--py,0);animation:wp-drift 24s ease-in-out infinite alternate}
+.wallpaper i:nth-child(1){left:-20vmax;top:-20vmax;background:radial-gradient(circle,rgba(59,130,246,.24),transparent 65%)}
+.wallpaper i:nth-child(2){right:-22vmax;top:15%;background:radial-gradient(circle,rgba(168,85,247,.2),transparent 65%);animation-delay:-8s}
+.wallpaper i:nth-child(3){left:15%;bottom:-30vmax;background:radial-gradient(circle,rgba(211,32,42,.18),transparent 65%);animation-delay:-16s}
+.wallpaper canvas{position:absolute;inset:0;width:100%;height:100%}
+@keyframes wp-shift{to{background-position:100% 100%}}
+@keyframes wp-drift{to{transform:translate(8vmax,5vmax) scale(1.12)}}
+@media (prefers-reduced-motion:reduce){.wallpaper,.wallpaper i{animation:none}}
+@media print{.wallpaper{display:none}}

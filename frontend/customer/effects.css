@@ -1,0 +1,97 @@
+/* Visual effects for the customer site. Loaded after style.css. */
+:root{--nav-active:#4da3ff;--nav-idle:#f2b632}
+
+/* Navigation: each item glows in its own colour only while active */
+.sub-toggle{font:inherit;font-weight:500;font-size:.95rem;background:none;border:0;padding:0;color:rgba(255,255,255,.85);cursor:pointer}
+.sub-toggle::after{content:"▾";margin-left:.3rem}
+.nav-menu a[href="#top"]{--c:#4da3ff}
+.sub-toggle,.nav-menu a[href="#dashboard"]{--c:#ffd23f}
+.nav-menu a[href="#prices"]{--c:#b98cff}
+.nav-menu a[href="#about"]{--c:#3ee6e0}
+.nav-menu a[href="#contact"]{--c:#ff74b8}
+.nav-menu a.btn[href="#booking"]{--c:#4ade80}
+.nav-menu>li>a:not(.btn),.sub-toggle{transition:color .3s,text-shadow .3s,box-shadow .3s}
+.nav-menu>li>a:not(.btn):hover,.sub-toggle:hover{color:var(--c);text-shadow:0 0 10px var(--c)}
+.nav-menu>li>a.is-active:not(.btn),.sub-toggle.is-active{color:var(--c);text-shadow:0 0 12px var(--c);box-shadow:0 2px 0 var(--c)}
+.nav-menu a.btn.is-active{box-shadow:0 0 0 2px var(--c),0 0 18px var(--c)}
+.tab[aria-selected="true"]{color:#ffd23f;box-shadow:inset 0 -2px 0 #ffd23f,0 0 14px rgba(255,210,63,.3)}
+
+/* Sticky nav: frosted layer on ::before so the drop-down can blur too */
+.site-header{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.site-header::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(10,10,12,.5);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);transition:background .25s}
+.site-header.is-small::before{background:rgba(10,10,12,.75)}
+.nav{transition:min-height .25s}
+.is-small .nav{min-height:56px}
+
+/* Services drop-down */
+.has-sub{position:relative}
+.sub-menu{position:absolute;top:calc(100% + 12px);left:-1rem;min-width:230px;list-style:none;margin:0;padding:.4rem;background:rgba(20,20,25,.78);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--glass-border);border-radius:var(--radius-sm);opacity:0;visibility:hidden;transform:translateY(-8px);transition:opacity .2s,transform .2s,visibility .2s}
+.sub-menu::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:14px}
+.has-sub.open .sub-menu{opacity:1;visibility:visible;transform:none}
+.sub-menu li{padding:0}
+.nav-menu .sub-menu a{display:block;padding:.55rem .8rem;border-radius:8px}
+.nav-menu .sub-menu a:hover,.nav-menu .sub-menu a:focus-visible{background:rgba(255,255,255,.1)}
+
+/* Hover and press states */
+a,button,.card,.table-wrap{-webkit-tap-highlight-color:transparent}
+.btn:active,.tab:active,.slot:active:not(:disabled),.sub-toggle:active,.nav-menu a:active,.brand:active,.to-top:active{scale:.95}
+.btn[disabled]:active{scale:1}
+.tab:hover,.slot:hover:not(:disabled){box-shadow:0 4px 18px rgba(242,182,50,.25)}
+.card:hover,.table-wrap:hover,.booking-card:hover{border-color:rgba(242,182,50,.55);box-shadow:0 14px 34px rgba(0,0,0,.4),0 0 20px rgba(242,182,50,.12)}
+main a:not(.btn):hover,.site-footer a:hover{color:#ffd778;text-shadow:0 0 10px rgba(242,182,50,.6)}
+
+/* Frosted booking form */
+#booking-form{padding:var(--sp-3);border-radius:var(--radius);background:var(--glass);border:1px solid var(--glass-border);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #booking-form,.sub-menu,.site-header::before{background:rgba(24,24,28,.95)}
+}
+
+/* Spotlight */
+.has-spot{position:relative;isolation:isolate;overflow:hidden}
+.spot{position:absolute;left:-250px;top:-250px;width:500px;height:500px;z-index:-1;pointer-events:none;border-radius:50%;background:radial-gradient(circle,rgba(110,130,255,.2),rgba(168,85,247,.08) 40%,transparent 65%);opacity:0;transition:opacity .3s}
+.has-spot:hover>.spot{opacity:1}
+
+/* Tilt and shine */
+.card.is-tilting,.dash .card.is-tilting,.table-wrap.is-tilting{position:relative;transform:perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));transition:transform .08s linear;background-image:radial-gradient(circle at var(--mx) var(--my),rgba(255,255,255,.14),transparent 55%)}
+
+/* Scroll reveals */
+.rv{opacity:0}
+.rv.rv-in{animation:reveal .6s ease-out both;animation-delay:var(--delay,0ms)}
+@keyframes reveal{from{opacity:0;translate:0 24px}to{opacity:1;translate:0 0}}
+
+/* Back to top */
+.to-top{position:fixed;right:1rem;bottom:1rem;z-index:150;width:48px;height:48px;border-radius:50%;border:1px solid var(--glass-border);background:rgba(30,30,36,.7);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);color:#fff;font-size:1.3rem;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s,box-shadow .2s}
+.to-top.show{opacity:1;visibility:visible}
+.to-top:hover{box-shadow:0 0 20px rgba(77,163,255,.6)}
+
+/* Custom cursor: mouse devices only */
+.cur-dot,.cur-ring{display:none}
+@media (hover:hover) and (pointer:fine){
+  html.has-cursor,html.has-cursor *{cursor:none!important}
+  html.has-cursor :is(input,textarea){cursor:text!important}
+  html.has-cursor select{cursor:pointer!important}
+  html.has-cursor .cur-dot,html.has-cursor .cur-ring{display:block;position:fixed;left:0;top:0;z-index:1000;pointer-events:none;border-radius:50%}
+  .cur-dot{width:8px;height:8px;margin:-4px;background:var(--gold)}
+  .cur-ring{width:32px;height:32px;margin:-16px;border:1.5px solid rgba(255,255,255,.7);transition:scale .2s,background .2s}
+  .cur-ring.grow{scale:1.7;background:rgba(77,163,255,.15)}
+}
+
+@media (max-width:900px){
+  .nav-toggle{display:block}
+  .nav-menu{display:none;position:absolute;top:100%;left:-4%;right:-4%;flex-direction:column;align-items:stretch;gap:0;background:rgba(14,14,17,.94);border-bottom:1px solid var(--glass-line);padding:var(--sp-2) 4%;max-height:calc(100svh - 70px);overflow-y:auto}
+  .nav-menu.open{display:flex}
+  .nav-menu li{padding:.6rem 0}
+  .sub-toggle{width:100%;text-align:left}
+  .sub-menu{position:static;display:none;transform:none;margin-top:.5rem}
+  .has-sub.open .sub-menu{display:block}
+  #booking-form{padding:var(--sp-2)}
+}
+@media print{.rv{opacity:1}.to-top,.cur-dot,.cur-ring{display:none!important}}
+
+/* Depth, floating accent, loading spinners */
+body::before{display:none}
+.card,.table-wrap,.summary,#booking-form{box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.14)}
+.summary-price{animation:float 5s ease-in-out infinite}
+@keyframes float{50%{translate:0 -5px}}
+.is-loading::before,#ai-status:not(:empty)::before{content:"";display:inline-block;width:.9em;height:.9em;margin-right:.5em;vertical-align:-.1em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{rotate:360deg}}

@@ -10,8 +10,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#0a0a0c">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="effects.css">
+<link rel="stylesheet" href="wallpaper.css">
+<script src="wallpaper.js" defer></script>
 <script src="config.js"></script>
 <script src="script.js" defer></script>
+<script src="effects.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -21,7 +25,16 @@
     <a class="brand" href="#top">Senior Master Carwash</a>
     <button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-menu" aria-label="Toggle menu"><span></span><span></span><span></span></button>
     <ul class="nav-menu" id="nav-menu">
+      <li><a href="#top">Home</a></li>
       <li><a href="#about">About</a></li>
+      <li class="has-sub">
+        <button class="sub-toggle" type="button" aria-expanded="false" aria-controls="services-menu">Services</button>
+        <ul class="sub-menu" id="services-menu">
+          <li><a href="#packages" data-open-tab="packages">Car wash packages</a></li>
+          <li><a href="#detailing" data-open-tab="detailing">Detailing</a></li>
+          <li><a href="#booking" data-book data-category="other">Other services (quote)</a></li>
+        </ul>
+      </li>
       <li><a href="#dashboard">Dashboard <span class="count js-count" hidden>0</span></a></li>
       <li><a href="#prices">Prices</a></li>
       <li><a href="#contact">Location</a></li>
